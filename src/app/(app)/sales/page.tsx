@@ -98,6 +98,9 @@ export default function SalesLedgerPage() {
   const [forbidden, setForbidden] = useState(false);
   // Which row's ⋯ actions menu is open (admin). Any click elsewhere closes it.
   const [menuId, setMenuId] = useState<string | null>(null);
+  // Admin/backend "+ Add sale": pick which agent the new row belongs to
+  // ("" = myself). Pre-set from the agent filter when one is active.
+  const [addFor, setAddFor] = useState<string | null>(null);
   useEffect(() => {
     if (!menuId) return;
     const close = () => setMenuId(null);
@@ -179,11 +182,19 @@ export default function SalesLedgerPage() {
     }
   }
 
-  async function addSale() {
+  // Agents add their own row directly. Admin/backend first choose the agent
+  // the sale is posted under (it then shows on that agent's sheet, under the
+  // normal through-the-15th visibility), or themselves.
+  function addSale() {
+    if (meta?.viewAll) { setAddFor(agentId || ""); return; }
+    createSale("");
+  }
+  async function createSale(forAgent: string) {
+    setAddFor(null);
     const res = await fetch("/api/sales", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(meta?.viewAll ? { month } : {}),
+      body: JSON.stringify(meta?.viewAll ? { month, ...(forAgent ? { agentId: forAgent } : {}) } : {}),
     });
     if (!res.ok) {
       setError((await res.json().catch(() => ({}))).error || "Could not add");
@@ -351,6 +362,30 @@ export default function SalesLedgerPage() {
                 + Add sale
               </button>
             )}
+            {addFor !== null && meta && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setAddFor(null)}>
+                <form
+                  onSubmit={(e) => { e.preventDefault(); createSale(addFor); }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white rounded-lg shadow-xl w-full max-w-sm p-5"
+                >
+                  <h2 className="text-base font-semibold text-slate-900">Add a sale</h2>
+                  <p className="text-xs text-slate-500 mt-1 mb-3">Choose the agent this sale belongs to. It appears on their sheet (visible to them through the 15th of next month) with their name in the Agent column. You can change the agent later from that column.</p>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Post this sale under</label>
+                  <select autoFocus value={addFor} onChange={(e) => setAddFor(e.target.value)} className="w-full rounded-md border border-slate-200 px-2 py-2 text-sm bg-white">
+                    <option value="">Myself</option>
+                    {meta.agents.map((a) => (
+                      <option key={a.id} value={a.id}>{a.name}</option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-slate-400 mt-2">Sheet: {month}. Fill in the order date, customer, product and the rest in the new row.</p>
+                  <div className="flex justify-end gap-2 mt-4">
+                    <button type="button" onClick={() => setAddFor(null)} className="text-sm font-medium text-slate-500 px-4 py-2 rounded-md hover:bg-slate-50">Cancel</button>
+                    <button type="submit" className="bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-md">Add row</button>
+                  </div>
+                </form>
+              </div>
+            )}
             {meta?.canExport && (
               <div className="flex items-center gap-1.5 ml-auto">
                 <a href={`/api/sales/export?month=${month}&format=csv`} className="text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-md px-2.5 py-2">CSV</a>
@@ -474,7 +509,28 @@ export default function SalesLedgerPage() {
                           their own sales (like Activation Status), never
                           subject to the write-once lock. */}
                       <Td><Cell value={r.notes} disabled={!meta?.canEdit || deleted} onSave={(v) => patchCell(r.id, "notes", v)} /></Td>
-                      {meta?.viewAll && <Td><span className="text-slate-800">{r.agentName || "—"}</span></Td>}
+                      {meta?.viewAll && (
+                        <Td>
+                          {/* Owning agent — admin/backend can move a sale under
+                              any active agent (e.g. one the admin posted on an
+                              agent's behalf). */}
+                          {meta.canEdit && !deleted ? (
+                            <select
+                              value={r.agentId}
+                              onChange={(e) => patchCell(r.id, "agentId", e.target.value)}
+                              title="Agent this sale belongs to"
+                              className="bg-transparent text-sm text-slate-800 focus:outline-none max-w-[140px]"
+                            >
+                              {!meta.agents.some((a) => a.id === r.agentId) && <option value={r.agentId}>{r.agentName || "—"}</option>}
+                              {meta.agents.map((a) => (
+                                <option key={a.id} value={a.id}>{a.name}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="text-slate-800">{r.agentName || "—"}</span>
+                          )}
+                        </Td>
+                      )}
                       {meta?.canManage && (
                         <Td className="print:hidden text-right">
                           {deleted ? (
