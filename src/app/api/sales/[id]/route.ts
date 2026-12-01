@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { sales, commercialSales } from "@/db/schema";
+import { sales, commercialSales, users } from "@/db/schema";
 import { and, eq, isNull } from "drizzle-orm";
 import { requireSales, resolveSalesScope } from "@/lib/sales/access";
 import { EDITABLE_FIELDS, isSaleStatus } from "@/lib/sales/types";
@@ -104,6 +104,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     before[key] = (row as Record<string, unknown>)[key];
     after[key] = value;
   }
+  // OWNER — admin/backend only: move the sale under another agent (an admin
+  // posting a customer's sale on an agent's behalf, or fixing one that landed
+  // under the wrong name). Only an active member of THIS company. The row keeps
+  // its month, so the agent sees it on their sheet under the normal cutoff.
+  if ("agentId" in body) {
+    if (!scope.viewAll) return NextResponse.json({ error: "Only an admin can change who a sale belongs to." }, { status: 403 });
+    if (typeof body.agentId !== "string" || !isUuid(body.agentId)) return NextResponse.json({ error: "Choose an agent." }, { status: 400 });
+    if (body.agentId !== row.agentId) {
+      const [member] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.id, body.agentId), eq(users.companyId, session.companyId), isNull(users.deletedAt)))
+        .limit(1);
+      if (!member) return NextResponse.json({ error: "That agent could not be found in your company." }, { status: 404 });
+      set.agentId = body.agentId;
+      before.agentId = row.agentId;
+      after.agentId = body.agentId;
+    }
+  }
   if (Object.keys(set).length === 0) return NextResponse.json({ error: "No editable fields provided." }, { status: 400 });
   // Editing the free-text installation date re-derives the parsed timestamp the
   // reminders + dashboard key off (server-set, never client-supplied).
@@ -156,8 +175,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     });
   }
 
-  // Installation date changed → reconcile this sale's reminders to it.
-  if ("installationDate" in set) {
+  // Installation date (or the owning agent) changed → reconcile this sale's
+  // reminders, which are addressed to the owning agent.
+  if ("installationDate" in set || "agentId" in set) {
     await syncSaleReminders({
       saleId: updated.id,
       companyId: session.companyId,
