@@ -41,7 +41,7 @@ export default function LoanPage() {
     return data;
   }
 
-  if (error && !loan) return <div className="p-6"><p className="text-sm text-red-600">{error}</p><Link href="/lending" className="text-sm text-blue-700 hover:underline">← Lending Bank</Link></div>;
+  if (error && !loan) return <div className="p-6"><p className="text-sm text-red-600">{error}</p><Link href="/lending" className="text-sm text-blue-700 hover:underline">← Bruno Bank</Link></div>;
   if (!loan) return <div className="p-6 text-sm text-slate-400">Loading…</div>;
 
   const today = todayIso();
@@ -52,7 +52,7 @@ export default function LoanPage() {
 
   return (
     <div className="p-6 max-w-4xl">
-      <Link href="/lending" className="text-sm text-blue-700 hover:underline">← Lending Bank</Link>
+      <Link href="/lending" className="text-sm text-blue-700 hover:underline">← Bruno Bank</Link>
       <div className="flex items-start justify-between gap-4 mt-2 mb-5">
         <div>
           <h1 className="text-xl font-semibold text-slate-900 flex items-center gap-2">LN-{loan.loanNumber} · {loan.borrowerName} <LoanStatusBadge status={loan.status} overdue={pending.filter((e) => e.dueDate < today).length} /></h1>

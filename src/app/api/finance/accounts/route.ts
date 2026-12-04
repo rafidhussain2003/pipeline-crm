@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { coarseFromCapabilities } from "@/lib/finance/permissions";
 import { requireFinance, getFinanceCapabilities, financeErrorResponse } from "@/lib/finance/guard";
 import { ensureFinanceSetup, listAccounts, createAccount, getAccountBalances } from "@/lib/finance";
 
@@ -10,7 +11,8 @@ import { ensureFinanceSetup, listAccounts, createAccount, getAccountBalances } f
 export async function GET() {
   const auth = await getFinanceCapabilities();
   if (!auth.ok) return auth.response;
-  if (auth.caps.size === 0) return NextResponse.json({ error: "You do not have access to Finance" }, { status: 403 });
+  // Derived, not a raw count: the Bruno Bank capability alone opens nothing here.
+  if (!coarseFromCapabilities(auth.caps).has("finance:view")) return NextResponse.json({ error: "You do not have access to Finance" }, { status: 403 });
   const companyId = auth.session.companyId;
   await ensureFinanceSetup(companyId);
   const showBalances = auth.caps.has("view_balances");

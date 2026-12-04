@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireLendingAdmin, lendingErrorResponse, createLoan, toPaise } from "@/lib/lending";
+import { requireLendingAccess, lendingErrorResponse, createLoan, toPaise } from "@/lib/lending";
 import { buildSchedule, firstDueDateAfter } from "@/lib/lending/emi";
 
 // GET ?amount=&rate=&months=&start=  → EMI preview (no write)
 export async function GET(req: NextRequest) {
-  const auth = await requireLendingAdmin();
+  const auth = await requireLendingAccess();
   if (!auth.ok) return auth.response;
   const p = req.nextUrl.searchParams;
   const principal = toPaise(p.get("amount")) ?? 0;
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
 
 // POST → disburse a loan, build its EMI schedule, email the borrower.
 export async function POST(req: NextRequest) {
-  const auth = await requireLendingAdmin();
+  const auth = await requireLendingAccess();
   if (!auth.ok) return auth.response;
   const body = await req.json().catch(() => ({}));
   const principalCents = toPaise(body?.amount);

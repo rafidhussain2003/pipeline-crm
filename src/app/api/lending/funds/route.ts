@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireLendingAdmin, lendingErrorResponse, addFunds, getBankSummary, toPaise } from "@/lib/lending";
+import { requireLendingAccess, lendingErrorResponse, addFunds, getBankSummary, toPaise } from "@/lib/lending";
 
 // Put money into the pool (initial balance or a top-up), or take some out.
 // { amount: "50000", note?, date?, kind?: "deposit" | "withdrawal" }
 export async function POST(req: NextRequest) {
-  const auth = await requireLendingAdmin();
+  const auth = await requireLendingAccess();
   if (!auth.ok) return auth.response;
   const body = await req.json().catch(() => ({}));
   const amountCents = toPaise(body?.amount);

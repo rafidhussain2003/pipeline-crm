@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getFinanceCapabilities, financeErrorResponse } from "@/lib/finance/guard";
 import { FINANCE_CAPABILITIES, type FinanceCapability } from "@/lib/finance/permissions";
+import { coarseFromCapabilities } from "@/lib/finance/permissions";
 import { ensureFinanceSetup, listAccounts, getAccountBalances, listJournals, ledgerIntegrity, toCents, FINANCE_REPORTS } from "@/lib/finance";
 import { FinanceError } from "@/lib/finance/types";
 import { db } from "@/db";
@@ -16,7 +17,8 @@ const logger = createLogger({ component: "finance-dashboard" });
 export async function GET() {
   const auth = await getFinanceCapabilities();
   if (!auth.ok) return auth.response;
-  if (auth.caps.size === 0) return NextResponse.json({ error: "You do not have access to Finance" }, { status: 403 });
+  // Derived, not a raw count: the Bruno Bank capability alone opens nothing here.
+  if (!coarseFromCapabilities(auth.caps).has("finance:view")) return NextResponse.json({ error: "You do not have access to Finance" }, { status: 403 });
   const companyId = auth.session.companyId;
   // Fund balances/totals are shown ONLY to callers with view_balances (admins
   // and managers always; a Finance Employee only if the admin granted it). The

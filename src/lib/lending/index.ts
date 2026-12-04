@@ -1,8 +1,9 @@
-// Lending Bank — admin-only private lending ledger. Services for the pool
+// Bruno Bank (lending) — the admin's private lending ledger. Services for the pool
 // (funds in/out), loans (disburse → EMI schedule → mark paid → close) and the
 // automatic borrower emails. INR only, integer paise, not company finance.
 import { db } from "@/db";
 import { lendingBanks, lendingEmis, lendingLoans, lendingTransactions, users } from "@/db/schema";
+import { resolveFinanceCapabilities } from "@/lib/finance/permissions";
 import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { requireCompanySession, type CompanySession } from "@/lib/auth";
@@ -21,18 +22,21 @@ export function lendingErrorResponse(err: unknown): NextResponse {
   throw err;
 }
 
-// Admin only — nobody else. Deliberately NOT routed through the Finance
-// module's guard: the Lending Bank is the admin's private ledger and works
-// whether or not the company has the Finance module, finance capabilities,
-// or anything else enabled. The only requirement is a valid session for the
-// company's admin.
-export async function requireLendingAdmin(): Promise<{ ok: true; session: CompanySession } | { ok: false; response: NextResponse }> {
+// The admin, plus any Finance Employee the admin has given the "Bruno Bank"
+// capability (Finance → Team → Edit access). Deliberately NOT routed through
+// the Finance module's feature guard: Bruno Bank is the admin's private
+// ledger and works whether or not the company has the Finance module
+// enabled. A capability holder can do everything the admin can here (see the
+// balance, add funds, create loans, mark EMIs paid) — they run the bank.
+export async function requireLendingAccess(): Promise<{ ok: true; session: CompanySession } | { ok: false; response: NextResponse }> {
   const auth = await requireCompanySession();
   if (!auth.ok) return auth;
-  if (auth.session.role !== "admin") {
-    return { ok: false, response: NextResponse.json({ error: "The Lending Bank is available to the company admin only." }, { status: 403 }) };
+  if (auth.session.role === "admin") return auth;
+  if (auth.session.role === "finance_employee") {
+    const caps = await resolveFinanceCapabilities(auth.session.userId, auth.session.role);
+    if (caps.has("lending_bank")) return auth;
   }
-  return auth;
+  return { ok: false, response: NextResponse.json({ error: "Bruno Bank is available to the company admin and to finance employees the admin has given access." }, { status: 403 }) };
 }
 
 export function toPaise(v: unknown): number | null {

@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireLendingAdmin, lendingErrorResponse, cancelLoan, getLoan } from "@/lib/lending";
+import { requireLendingAccess, lendingErrorResponse, cancelLoan, getLoan } from "@/lib/lending";
 import { isUuid } from "@/lib/url";
 
 // Cancel a loan with no EMI paid; the principal returns to the pool.
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireLendingAdmin();
+  const auth = await requireLendingAccess();
   if (!auth.ok) return auth.response;
   const { id } = await params;
   if (!isUuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
