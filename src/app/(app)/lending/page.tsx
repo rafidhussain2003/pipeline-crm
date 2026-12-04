@@ -1,6 +1,6 @@
 "use client";
 
-// Finance → Lending Bank (admin only). A private pool of money the admin
+// Bruno Bank (admin + finance employees given access). A private pool of money the admin
 // lends to family and friends: balance on top, loans below, funds history
 // at the bottom. INR only; not part of company finance.
 import { useCallback, useEffect, useState } from "react";
@@ -26,7 +26,7 @@ export default function LendingPage() {
 
   const load = useCallback(async () => {
     const res = await fetch("/api/lending");
-    if (!res.ok) { setLoadError((await res.json().catch(() => ({}))).error || "Could not load the Lending Bank."); return; }
+    if (!res.ok) { setLoadError((await res.json().catch(() => ({}))).error || "Could not load Bruno Bank."); return; }
     const data = await res.json();
     setSummary(data.summary);
     setLoans(data.loans || []);
@@ -42,8 +42,8 @@ export default function LendingPage() {
   return (
     <div className="p-6 max-w-5xl">
       <PageHeader
-        title="Lending Bank"
-        subtitle="Your private lending pool. Loans repay in monthly EMIs with reducing-balance interest, due on the 1st. Separate from company finance."
+        title="Bruno Bank"
+        subtitle="The private lending pool. Loans repay in monthly EMIs with reducing-balance interest, due on the 1st. Separate from company finance."
         action={
           <div className="flex items-center gap-2">
             <button onClick={() => setShowFunds("deposit")} className="text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 px-3 py-2 rounded-md">{summary.hasFunds ? "Add funds" : "Set initial balance"}</button>

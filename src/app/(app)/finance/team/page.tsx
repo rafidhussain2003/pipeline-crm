@@ -13,6 +13,7 @@ const CAPS = [
   { key: "view_reports", label: "View ledger & reports", desc: "Read the general ledger, journal entries and reports." },
   { key: "view_balances", label: "View balances & funds", desc: "See cash/bank/asset balances & dashboard totals. Off by default." },
   { key: "manage", label: "Manage accounts & settings", desc: "Chart of accounts, financial years, currency, voids. Advanced." },
+  { key: "lending_bank", label: "Bruno Bank", desc: "Run the lending bank: see the balance, loans and EMI schedule, mark EMIs paid, add funds and new loans. Off by default." },
 ] as const;
 type Caps = Record<string, boolean>;
 

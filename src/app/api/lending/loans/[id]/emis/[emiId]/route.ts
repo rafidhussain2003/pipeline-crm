@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireLendingAdmin, lendingErrorResponse, markEmiPaid, unmarkEmiPaid, getLoan } from "@/lib/lending";
+import { requireLendingAccess, lendingErrorResponse, markEmiPaid, unmarkEmiPaid, getLoan } from "@/lib/lending";
 import { isUuid } from "@/lib/url";
 
 // POST   { paidOn?, note?, sendEmail? } → mark this EMI paid (receipt emailed)
 // DELETE                                → undo a paid mark
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string; emiId: string }> }) {
-  const auth = await requireLendingAdmin();
+  const auth = await requireLendingAccess();
   if (!auth.ok) return auth.response;
   const { id, emiId } = await params;
   if (!isUuid(id) || !isUuid(emiId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string; emiId: string }> }) {
-  const auth = await requireLendingAdmin();
+  const auth = await requireLendingAccess();
   if (!auth.ok) return auth.response;
   const { id, emiId } = await params;
   if (!isUuid(id) || !isUuid(emiId)) return NextResponse.json({ error: "Not found" }, { status: 404 });

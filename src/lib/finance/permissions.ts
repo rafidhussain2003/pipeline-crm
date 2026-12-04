@@ -37,6 +37,12 @@ export const FINANCE_CAPABILITIES = [
   "view_balances", // cash/bank/asset/investment funds & dashboard totals
   "view_reports", // general ledger, journal entries, accounts, reports
   "manage", // chart of accounts, years, currency, opening balances, voids, investments
+  // Bruno Bank (the admin's private lending ledger at /lending): see the
+  // balance, loans and EMI schedule, mark EMIs paid, add funds and loans.
+  // Off by default; granted per employee. NOT part of company finance, so it
+  // never implies finance:view (see coarseFromCapabilities) and is never in
+  // MEMBER_CAPS (managers / Enterprise grants don't get it).
+  "lending_bank",
 ] as const;
 export type FinanceCapability = (typeof FINANCE_CAPABILITIES)[number];
 
@@ -95,7 +101,8 @@ export async function resolveFinanceCapabilities(userId: string, role: Role): Pr
 // Derive the coarse permission the routes ask for from a capability set.
 export function coarseFromCapabilities(caps: ReadonlySet<FinanceCapability>): Set<FinancePermission> {
   const out = new Set<FinancePermission>();
-  if (caps.size > 0) out.add("finance:view");
+  // Bruno Bank alone opens nothing in company finance.
+  if ([...caps].some((c) => c !== "lending_bank")) out.add("finance:view");
   if (caps.has("record_expense") || caps.has("record_payout") || caps.has("record_income")) out.add("finance:post");
   if (caps.has("manage")) out.add("finance:manage");
   return out;

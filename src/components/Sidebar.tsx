@@ -77,7 +77,7 @@ const AUTOMATION_ITEMS: { href: string; label: string }[] = [
 // these capabilities (admins/managers see everything, so it's ignored for
 // them). `adminOnly` = Finance Team management, admin-only for every role.
 const FINANCE_ITEMS: { href: string; label: string; requires?: string[]; adminOnly?: boolean; roles?: string[] }[] = [
-  { href: "/finance", label: "Dashboard" },
+  { href: "/finance", label: "Dashboard", requires: ["record_expense", "record_payout", "record_income", "view_balances", "view_reports", "manage"] },
   { href: "/finance/accounts", label: "Chart of Accounts", requires: ["view_reports", "manage"] },
   { href: "/finance/clients", label: "Clients", requires: ["record_income", "view_reports", "manage"] },
   { href: "/finance/revenue", label: "Revenue", requires: ["record_income", "view_reports"] },
@@ -94,10 +94,11 @@ const FINANCE_ITEMS: { href: string; label: string; requires?: string[]; adminOn
   // people who keep the books (admin + finance employees, every capability),
   // but NOT company finance. `roles` limits it to exactly those two.
   { href: "/finance/home", label: "My Home", roles: ["admin", "finance_employee"] },
-  // Lending Bank — the admin's private family-and-friends lending ledger. It
+  // Bruno Bank — the admin's private family-and-friends lending ledger. It
   // lives OUTSIDE the Finance module (/lending) so it works even when Finance
-  // is off; this entry is just a convenience link from the finance nav.
-  { href: "/lending", label: "Lending Bank", adminOnly: true },
+  // is off; this entry is the link from the finance nav for the admin and
+  // for finance employees holding the "lending_bank" capability.
+  { href: "/lending", label: "Bruno Bank", roles: ["admin", "finance_employee"], requires: ["lending_bank"] },
 ];
 
 // Which FINANCE_ITEMS to show for a given viewer. Admins/managers see all
@@ -160,9 +161,9 @@ const navItems: { href: string; label: string; feature?: string; roles?: string[
   { href: "/notepad", label: "Secure Notepad", roles: ["admin", "manager", "agent"], newTab: true },
   // My Excel — a personal, private spreadsheet workspace; opens in its own tab.
   { href: "/my-excel", label: "My Excel", roles: ["admin", "manager", "agent"], newTab: true },
-  // Lending Bank — admin-only private lending ledger, independent of every
+  // Bruno Bank — the admin's private lending ledger, independent of every
   // module (no feature flag): it is the admin's own money, not company finance.
-  { href: "/lending", label: "Lending Bank", roles: ["admin"] },
+  { href: "/lending", label: "Bruno Bank", roles: ["admin"] },
   // E-Sign — admin-only DocuSign-style signing, independent of every module.
   { href: "/esign", label: "Docusign", roles: ["admin"] },
   { href: "/settings/connector", label: "Lead Sources", feature: "meta_integration", roles: ["admin", "manager"] },
