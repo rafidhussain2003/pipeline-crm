@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
     // Password is correct from here on. A browser holding a live trusted-
     // device token proceeds directly; anything else must pass an email OTP,
     // and passing it registers this browser as trusted for the Remember-Me
-    // window (30 days).
+    // window (6 months).
     const deviceToken = req.cookies.get(DEVICE_COOKIE_NAME)?.value || null;
     let trusted = false;
     let newDeviceRegistered = false;

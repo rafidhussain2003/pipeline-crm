@@ -2,7 +2,12 @@ import crypto from "crypto";
 import { db } from "@/db";
 import { refreshTokens } from "@/db/schema";
 import { and, eq, isNull, gt, isNotNull, lt, or } from "drizzle-orm";
+import { REMEMBER_ME_SESSION_DAYS } from "@/lib/auth/session-window";
 
+// The revocable ceiling on a login. A plain login's refresh token lives 30
+// days; a "Remember me" login's lives the full Remember-Me window (6 months),
+// because the ceiling must always be >= the session it can re-mint — otherwise
+// the session would quietly end when the token did.
 const REFRESH_TOKEN_TTL_DAYS = 30;
 
 function hashToken(token: string) {
@@ -11,12 +16,12 @@ function hashToken(token: string) {
 
 export async function issueRefreshToken(userId: string, userAgent?: string, rememberMe = false) {
   const rawToken = crypto.randomBytes(32).toString("hex");
-  // The token itself lives the full 30 days regardless (it's the revocable
-  // ceiling and is always >= the access session, so it can never be the thing
-  // that expires "overnight" under a live cookie). What `rememberMe` controls
-  // is the horizon of the SESSION a refresh re-mints from it — see the refresh
-  // route.
-  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
+  // The token is the revocable ceiling and is always >= the access session, so
+  // it can never be the thing that expires "overnight" under a live cookie.
+  // `rememberMe` also sets the horizon of the SESSION a refresh re-mints from
+  // it — see the refresh route.
+  const ttlDays = rememberMe ? Math.max(REFRESH_TOKEN_TTL_DAYS, REMEMBER_ME_SESSION_DAYS) : REFRESH_TOKEN_TTL_DAYS;
+  const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
 
   await db.insert(refreshTokens).values({
     userId,

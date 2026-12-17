@@ -11,12 +11,13 @@ import crypto from "crypto";
 import { db } from "@/db";
 import { trustedDevices } from "@/db/schema";
 import { and, eq, gt, isNull } from "drizzle-orm";
+import { REMEMBER_ME_SESSION_DAYS } from "@/lib/auth/session-window";
 
 export const DEVICE_COOKIE_NAME = "crm_device";
 
-// Deliberately the same window as Remember Me: "trusted remembered devices
-// should not require OTP again until Remember Me expires".
-export const DEVICE_TRUST_DAYS = 30;
+// Deliberately the same window as Remember Me (6 months): "trusted remembered
+// devices should not require OTP again until Remember Me expires".
+export const DEVICE_TRUST_DAYS = REMEMBER_ME_SESSION_DAYS;
 
 function hashToken(token: string) {
   return crypto.createHash("sha256").update(token).digest("hex");
