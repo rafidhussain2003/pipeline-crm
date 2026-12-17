@@ -44,7 +44,7 @@ export async function POST() {
   // Rotate: revoke the used token, issue a fresh one. This limits the blast
   // radius if a refresh token is ever leaked (it's single-use). The rememberMe
   // horizon rides along so the rotated token — and the session cookie minted
-  // below — keep the ORIGINAL 30-day lifetime instead of silently reverting to
+  // below — keep the ORIGINAL Remember-Me lifetime instead of silently reverting to
   // the 7-day default (the bug where a "Remember Me" session quietly became a
   // short one that then expired while the user was away).
   const rememberMe = record.rememberMe;
@@ -79,7 +79,7 @@ export async function POST() {
     role: user.role,
     email: user.email,
     sessionId,
-    // Preserve the horizon — setSessionCookie derives 30 vs 7 days from this.
+    // Preserve the horizon — setSessionCookie derives 6 months vs 7 days from this.
     rememberMe,
   });
 

@@ -42,7 +42,7 @@ export type SessionPayload = {
   // tokens issued before the rollout carry no claim — they're honored only
   // until the user's next login stamps a real id.
   sessionId?: string;
-  // Whether the login chose "Remember Me" (30 days) vs the default (7). Carried
+  // Whether the login chose "Remember Me" (6 months) vs the default (7 days). Carried
   // ON the token so EVERY re-issue of the session cookie (a refresh, an email
   // or password change) keeps the same horizon instead of silently reverting
   // to 7 days — the root cause of a "30-day" session quietly becoming a
@@ -59,14 +59,13 @@ export async function verifyPassword(password: string, hash: string) {
   return bcrypt.compare(password, hash);
 }
 
-const DEFAULT_SESSION_DAYS = 7;
-const REMEMBER_ME_SESSION_DAYS = 30;
+import { DEFAULT_SESSION_DAYS, REMEMBER_ME_SESSION_DAYS } from "@/lib/auth/session-window";
 
 // The single source of truth for a session's length. An explicit override wins
 // (the login route passes it); otherwise it's derived from the token's own
 // rememberMe claim. This is what keeps the JWT `exp`, the cookie lifetime, and
 // every re-issue consistent — they all flow through here, so none of them can
-// drift apart (e.g. a 30-day cookie wrapping a 7-day token).
+// drift apart (e.g. a 6-month cookie wrapping a 7-day token).
 function sessionDaysFor(payload: SessionPayload, override?: number): number {
   if (override !== undefined) return override;
   return payload.rememberMe ? REMEMBER_ME_SESSION_DAYS : DEFAULT_SESSION_DAYS;
@@ -211,7 +210,7 @@ export function verifyShortLived<T>(token: string): T | null {
 // --- PIN unlock cookie (Sales Ledger V2) ---
 // A SEPARATE, short-lived cookie that represents "this session has passed the
 // 4-digit PIN recently". Kept apart from crm_session on purpose: the session
-// (and Remember-Me's 30-day horizon) is never touched by the PIN, and the
+// (and Remember-Me's 6-month horizon) is never touched by the PIN, and the
 // unlock can slide/expire on its own ~1h inactivity window. The token is bound
 // to { user, session } so a rotated session invalidates it (fresh login → PIN).
 const PIN_UNLOCK_COOKIE_NAME = "crm_pin_unlock";

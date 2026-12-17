@@ -136,7 +136,7 @@ export default function LoginPage() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="rounded border-slate-300"
                 />
-                Remember me for 30 days
+                Remember me for 6 months
               </label>
             )}
             {otpStep && (
